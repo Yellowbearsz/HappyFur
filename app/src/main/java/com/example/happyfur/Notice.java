@@ -37,6 +37,9 @@ public class Notice extends AppCompatActivity {
         adapter = new NotificationAdapter(notificationList);
         recyclerView.setAdapter(adapter);
 
+        // ปุ่มย้อนกลับ
+        findViewById(R.id.btnBack).setOnClickListener(v -> finish());
+
         dbRef = FirebaseDatabase.getInstance("https://happyfur-86723-default-rtdb.asia-southeast1.firebasedatabase.app").getReference("Notification");
 
         loadNotifications();

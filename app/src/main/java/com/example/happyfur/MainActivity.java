@@ -50,6 +50,7 @@ public class MainActivity extends AppCompatActivity {
     private CageDevice fanDevice;
     private String lastNotiType = "";
     private boolean isNotiSeen = false;
+    private double lastTemp = -999, lastHum = -999; // เก็บค่าล่าสุดเพื่อเปรียบเทียบ
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -120,24 +121,31 @@ public class MainActivity extends AppCompatActivity {
     private void processSensorData(DataSnapshot snapshot) {
         try {
             double temp = 0, hum = 0;
-            boolean hasData = false;
+            boolean hasTemp = false, hasHum = false;
 
             if (snapshot.hasChild("temperature")) {
                 temp = Double.parseDouble(String.valueOf(snapshot.child("temperature").getValue()));
                 txtTemp.setText(temp + " °C");
-                hasData = true;
+                hasTemp = true;
             }
             if (snapshot.hasChild("humidity")) {
                 hum = Double.parseDouble(String.valueOf(snapshot.child("humidity").getValue()));
                 txtHumidity.setText(hum + " %");
-                hasData = true;
+                hasHum = true;
             }
 
-            if (hasData) {
-                // อัปเดตเวลาล่าสุดบนหน้าจอหลักในรูปแบบ วัน/เดือน เวลา
-                String currentTime = new SimpleDateFormat("dd/MM HH:mm น.", Locale.getDefault()).format(new Date());
-                txtTime.setText(currentTime);
-                updateStatusLogic(temp, hum);
+            // ตรวจสอบว่าค่า Temperature หรือ Humidity เปลี่ยนแปลงจริงๆ หรือไม่
+            if (hasTemp || hasHum) {
+                if (temp != lastTemp || hum != lastHum) {
+                    // อัปเดตเวลาล่าสุดบนหน้าจอหลักเฉพาะเมื่อค่าเปลี่ยน
+                    String currentTime = new SimpleDateFormat("dd/MM HH:mm น.", Locale.getDefault()).format(new Date());
+                    txtTime.setText(currentTime);
+                    
+                    lastTemp = temp;
+                    lastHum = hum;
+                    
+                    updateStatusLogic(temp, hum);
+                }
             }
         } catch (Exception e) {
             txtTime.setText("Data Error");
