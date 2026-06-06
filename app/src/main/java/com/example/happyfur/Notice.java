@@ -20,10 +20,10 @@ import java.util.List;
 
 public class Notice extends AppCompatActivity {
 
-    RecyclerView recyclerView;
-    NotificationAdapter adapter;
-    List<NotificationModel> notificationList;
-    DatabaseReference dbRef;
+    private RecyclerView recyclerView;
+    private NotificationAdapter adapter;
+    private List<NotificationModel> notificationList;
+    private DatabaseReference dbRef;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -37,24 +37,27 @@ public class Notice extends AppCompatActivity {
         adapter = new NotificationAdapter(notificationList);
         recyclerView.setAdapter(adapter);
 
-        // ดึงข้อมูลจากโฟลเดอร์ Notification
         dbRef = FirebaseDatabase.getInstance("https://happyfur-86723-default-rtdb.asia-southeast1.firebasedatabase.app").getReference("Notification");
 
         loadNotifications();
     }
 
     private void loadNotifications() {
-        dbRef.addValueEventListener(new ValueEventListener() {
+        // ดึงข้อมูล 4 อันล่าสุด และเรียงตาม Key (ซึ่งคือเวลาที่บันทึก)
+        dbRef.limitToLast(4).addValueEventListener(new ValueEventListener() {
             @Override
             public void onDataChange(@NonNull DataSnapshot snapshot) {
                 notificationList.clear();
                 for (DataSnapshot data : snapshot.getChildren()) {
-                    NotificationModel model = data.getValue(NotificationModel.class);
-                    if (model != null) {
-                        notificationList.add(model);
+                    // ป้องกันการดึงคีย์ "latest" ตัวเก่ามาปน (ให้ดึงเฉพาะรายการที่เป็นประวัติจริงๆ)
+                    if (!data.getKey().equals("latest")) {
+                        NotificationModel model = data.getValue(NotificationModel.class);
+                        if (model != null) {
+                            notificationList.add(model);
+                        }
                     }
                 }
-                // สลับให้ข้อมูลล่าสุดอยู่บนสุด
+                // กลับด้านลิสต์เพื่อให้รายการใหม่ที่สุดอยู่บนสุด
                 Collections.reverse(notificationList);
                 adapter.notifyDataSetChanged();
             }

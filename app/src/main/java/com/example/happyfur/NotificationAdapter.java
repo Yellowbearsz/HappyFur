@@ -29,17 +29,28 @@ public class NotificationAdapter extends RecyclerView.Adapter<NotificationAdapte
     @Override
     public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
         NotificationModel model = list.get(position);
-        holder.tvLevel.setText(model.getLevel());
+        
+        // ลบอิโมจิออกก่อนแสดงผลเพื่อป้องกันรูปสี่เหลี่ยม และตั้งค่าสีตามข้อความ
+        String cleanLevel = model.getLevel().replace("🔴 ", "").replace("🟠 ", "").replace("🟢 ", "").replace("🔵 ", "").replace("🟡 ", "");
+        holder.tvLevel.setText(cleanLevel);
+        
         holder.tvTitle.setText(model.getTitle());
         holder.tvMessage.setText(model.getMessage());
         holder.tvDetail.setText(model.getDetail());
         holder.tvTime.setText(model.getTime());
 
-        // Set color based on level emoji
-        if (model.getLevel().contains("🔴")) holder.tvLevel.setTextColor(Color.parseColor("#FF3B30"));
-        else if (model.getLevel().contains("🟠")) holder.tvLevel.setTextColor(Color.parseColor("#FF9500"));
-        else if (model.getLevel().contains("🟢")) holder.tvLevel.setTextColor(Color.parseColor("#34C759"));
-        else if (model.getLevel().contains("🔵")) holder.tvLevel.setTextColor(Color.parseColor("#007AFF"));
+        // ตั้งสีตัวอักษรตามประเภทการแจ้งเตือน
+        if (model.getLevel().contains("🔴")) {
+            holder.tvLevel.setTextColor(Color.parseColor("#FF3B30")); // แดง
+        } else if (model.getLevel().contains("🟠")) {
+            holder.tvLevel.setTextColor(Color.parseColor("#FF9500")); // ส้ม
+        } else if (model.getLevel().contains("🟡")) {
+            holder.tvLevel.setTextColor(Color.parseColor("#FFD700")); // เหลือง
+        } else if (model.getLevel().contains("🔵")) {
+            holder.tvLevel.setTextColor(Color.parseColor("#007AFF")); // ฟ้า
+        } else {
+            holder.tvLevel.setTextColor(Color.parseColor("#34C759")); // เขียว
+        }
     }
 
     @Override

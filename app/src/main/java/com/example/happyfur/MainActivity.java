@@ -63,7 +63,6 @@ public class MainActivity extends AppCompatActivity {
         createNotificationChannel();
         checkNotificationPermission();
 
-        // บังคับดึงข้อมูลจาก Server โดยตรง (ไม่ใช้ Cache เก่า)
         FirebaseDatabase database = FirebaseDatabase.getInstance("https://happyfur-86723-default-rtdb.asia-southeast1.firebasedatabase.app");
         dbRef = database.getReference();
 
@@ -121,23 +120,23 @@ public class MainActivity extends AppCompatActivity {
     private void processSensorData(DataSnapshot snapshot) {
         try {
             double temp = 0, hum = 0;
-            boolean hasTemp = false, hasHum = false;
+            boolean hasData = false;
 
             if (snapshot.hasChild("temperature")) {
                 temp = Double.parseDouble(String.valueOf(snapshot.child("temperature").getValue()));
                 txtTemp.setText(temp + " °C");
-                hasTemp = true;
+                hasData = true;
             }
             if (snapshot.hasChild("humidity")) {
                 hum = Double.parseDouble(String.valueOf(snapshot.child("humidity").getValue()));
                 txtHumidity.setText(hum + " %");
-                hasHum = true;
-            }
-            if (snapshot.hasChild("updatedAt")) {
-                txtTime.setText(String.valueOf(snapshot.child("updatedAt").getValue()));
+                hasData = true;
             }
 
-            if (hasTemp && hasHum) {
+            if (hasData) {
+                // อัปเดตเวลาล่าสุดบนหน้าจอหลักในรูปแบบ วัน/เดือน เวลา
+                String currentTime = new SimpleDateFormat("dd/MM HH:mm น.", Locale.getDefault()).format(new Date());
+                txtTime.setText(currentTime);
                 updateStatusLogic(temp, hum);
             }
         } catch (Exception e) {
@@ -176,7 +175,7 @@ public class MainActivity extends AppCompatActivity {
 
         if (temp >= 30 || hum >= 75) {
             status = "อันตราย"; color = 0xFFFF3B30; showAlert = true; type = "danger";
-            fanDevice.syncWithFirebase(dbRef, true);
+            if (!fanDevice.getState()) fanDevice.syncWithFirebase(dbRef, true);
             level = "🔴 สำคัญ"; title = "สภาวะอันตราย"; 
             msg = "อุณหภูมิหรือความชื้นสูงเกินไป"; 
             detail = "T: " + temp + ", H: " + hum;
@@ -202,7 +201,6 @@ public class MainActivity extends AppCompatActivity {
             detail = "T: " + temp + ", H: " + hum;
         }
 
-        // ส่งแจ้งเตือนเมื่อมีการเปลี่ยนสถานะเท่านั้น
         if (!lastNotiType.equals(type)) {
             isNotiSeen = false;
             pushNotiToFirebase(level, title, msg, detail);
@@ -216,32 +214,24 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void pushNotiToFirebase(String level, String title, String msg, String detail) {
-        String time = new SimpleDateFormat("HH:mm น.", Locale.getDefault()).format(new Date());
+        String time = new SimpleDateFormat("dd/MM HH:mm น.", Locale.getDefault()).format(new Date());
         NotificationModel noti = new NotificationModel(level, title, msg, detail, time);
-        
         DatabaseReference notiRef = dbRef.child("Notification");
-        
-        // ใช้ push() เพื่อสร้างรายการใหม่ที่มี ID เฉพาะตัว
         notiRef.push().setValue(noti);
 
-        // ตรวจสอบและจำกัดจำนวนให้เหลือเพียง 4 อันล่าสุดใน Database
         notiRef.addListenerForSingleValueEvent(new ValueEventListener() {
             @Override
             public void onDataChange(@NonNull DataSnapshot snapshot) {
                 if (snapshot.getChildrenCount() > 4) {
-                    long count = snapshot.getChildrenCount();
-                    long toDelete = count - 4;
-                    int deleted = 0;
-                    
-                    // วนลูปเพื่อลบอันที่เก่าที่สุด (Firebase จะส่งลูกออกมาตามลำดับ Key/เวลา)
+                    long toDelete = snapshot.getChildrenCount() - 4;
+                    int deletedCount = 0;
                     for (DataSnapshot child : snapshot.getChildren()) {
                         child.getRef().removeValue();
-                        deleted++;
-                        if (deleted >= toDelete) break;
+                        deletedCount++;
+                        if (deletedCount >= toDelete) break;
                     }
                 }
             }
-
             @Override
             public void onCancelled(@NonNull DatabaseError error) {}
         });
