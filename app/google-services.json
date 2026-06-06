@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "229135030877",
+    "project_id": "happyfur-86723",
+    "storage_bucket": "happyfur-86723.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:229135030877:android:8443ad06a5ae4cc795cbb4",
+        "android_client_info": {
+          "package_name": "com.example.happyfur"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDPfw2oMTQdhU7eTmtqA1lnfAh2G0MxW68"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
